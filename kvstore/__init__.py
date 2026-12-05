@@ -1,1 +1,1 @@
-#Simple persistent k-v store package
+"""Simple persistent k-v store package"""

@@ -1,15 +1,21 @@
 from __future__ import annotations
+
 import math
 import time
 from pathlib import Path
 from typing import Any
+
 from kvstore.index import Entry, HashTable
 from kvstore.storage import AppendOnlyLog
 
-#Command execution supporting strings, hashes, lists, TTL, and transactions
+"""Command execution supporting strings, hashes, lists, TTL, and transactions"""
+
 
 class KVStore:
+    """In-memory key-value database engine backed by an append-only log."""
+
     def __init__(self, db_path: str | Path = "data.db") -> None:
+        """Initialize the store and replay existing records from disk."""
         self._store = HashTable()
         self._log = AppendOnlyLog(db_path)
         self._in_txn: bool = False
@@ -18,10 +24,12 @@ class KVStore:
         self._replay()
 
     def _replay(self) -> None:
+        """Rebuild in-memory state by replaying all logged WAL records."""
         for record in self._log.read_all():
             self._apply_record(record)
 
     def _apply_record(self, record: list[Any]) -> None:
+        """Apply a single deserialized WAL record to in-memory state."""
         op = record[0]
         if op == "SET" and len(record) == 3:
             self._store.put(record[1], Entry("string", record[2]))
@@ -53,12 +61,14 @@ class KVStore:
             self._store.clear()
 
     def _persist(self, record: list[Any]) -> None:
+        """Buffer a record during a transaction or persist it immediately."""
         if self._in_txn:
             self._txn_records.append(record)
         else:
             self._log.append(record)
 
     def _get_live_entry(self, key: str) -> Entry | None:
+        """Return an unexpired entry, lazily deleting it if its TTL elapsed."""
         entry = self._store.get(key)
         if entry is None:
             return None
@@ -68,6 +78,7 @@ class KVStore:
         return entry
 
     def _apply_hset(self, hash_key: str, field: str, value: Any) -> int:
+        """Set a hash field and return 1 if newly created or 0 if updated."""
         entry = self._get_live_entry(hash_key)
         if entry is None or entry.entry_type != "hash":
             inner = HashTable()
@@ -78,6 +89,7 @@ class KVStore:
         return 1 if created else 0
 
     def _apply_list_push(self, list_key: str, value: Any, left: bool) -> int:
+        """Push an item to the left or right of a list and return its length."""
         entry = self._get_live_entry(list_key)
         if entry is None or entry.entry_type != "list":
             self._store.put(list_key, Entry("list", [value]))
@@ -89,6 +101,7 @@ class KVStore:
         return len(entry.value)
 
     def _apply_list_pop(self, list_key: str, left: bool) -> str | None:
+        """Pop an item from the left or right of a list, deleting empty lists."""
         entry = self._get_live_entry(list_key)
         if entry is None or entry.entry_type != "list" or len(entry.value) == 0:
             return None
@@ -98,6 +111,7 @@ class KVStore:
         return item
 
     def _apply_counter(self, key: str, delta: int) -> int | None:
+        """Atomically increment or decrement an integer string value."""
         entry = self._get_live_entry(key)
         if entry is None:
             new_val = delta
@@ -114,6 +128,7 @@ class KVStore:
         return new_val
 
     def execute(self, tokens: list[str]) -> list[str]:
+        """Execute a tokenized command and return formatted output lines."""
         if not tokens:
             return []
 
@@ -284,7 +299,7 @@ class KVStore:
             if start >= length or stop < start:
                 return [""]
             stop = min(stop, length - 1)
-            return list(items[start:stop + 1])
+            return list(items[start : stop + 1])
 
         if cmd == "LPOP" and len(tokens) >= 2:
             popped = self._apply_list_pop(tokens[1], left=True)

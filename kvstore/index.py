@@ -1,9 +1,15 @@
 from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import Any
 
+"""Custom hash table implementation using separate chaining"""
+
+
 @dataclass
 class Entry:
+    """Store a typed database value with an optional expiration timestamp."""
+
     entry_type: str
     value: Any
     expires_at: float | None = None
@@ -16,23 +22,24 @@ class Entry:
         else:
             copied_value = self.value
         return Entry(
-            entry_type=self.entry_type,
-            value=copied_value,
-            expires_at=self.expires_at
+            entry_type=self.entry_type, value=copied_value, expires_at=self.expires_at
         )
 
-#Custom hash table implementation using separate chaining
+
 class HashTable:
+    """Separate-chaining hash table with automatic load-factor resizing."""
+
     def __init__(self, initial_capacity: int = 32) -> None:
         self._capacity: int = max(8, initial_capacity)
         self._size: int = 0
         self._buckets: list[list[list[Any]]] = [[] for _ in range(self._capacity)]
 
-    def _bucket_index(self, key:str, capacity: int | None = None) -> int:
+    def _bucket_index(self, key: str, capacity: int | None = None) -> int:
         cap = self._capacity if capacity is None else capacity
         return hash(key) % cap
 
     def _resize(self, new_capacity: int) -> None:
+        """Double bucket capacity and rehash all existing entries."""
         new_buckets: list[list[list[Any]]] = [[] for _ in range(new_capacity)]
         for bucket in self._buckets:
             for pair in bucket:
@@ -42,7 +49,8 @@ class HashTable:
         self._capacity = new_capacity
 
     def put(self, key: str, value: Any) -> bool:
-        if(self._size + 1) / self._capacity > 0.75:
+        """Insert or update a key-value pair, returning True if the key is new."""
+        if (self._size + 1) / self._capacity > 0.75:
             self._resize(self._capacity * 2)
 
         idx = self._bucket_index(key)
@@ -57,6 +65,7 @@ class HashTable:
         return True
 
     def get(self, key: str) -> Any | None:
+        """Return the value for a key, or None if the key does not exist."""
         idx = self._bucket_index(key)
         for pair in self._buckets[idx]:
             if pair[0] == key:
@@ -68,6 +77,7 @@ class HashTable:
         return any(pair[0] == key for pair in self._buckets[idx])
 
     def delete(self, key: str) -> bool:
+        """Remove a key from the table, returning True if it was present."""
         idx = self._bucket_index(key)
         bucket = self._buckets[idx]
         for i, pair in enumerate(bucket):
@@ -78,11 +88,13 @@ class HashTable:
         return False
 
     def clear(self) -> None:
+        """Remove all entries and reset bucket storage."""
         self._capacity = 32
         self._size = 0
         self._buckets = [[] for _ in range(self._capacity)]
 
     def keys(self) -> list[str]:
+        """Return a list of all keys currently stored in the table."""
         result: list[str] = []
         for bucket in self._buckets:
             for pair in bucket:
@@ -90,6 +102,7 @@ class HashTable:
         return result
 
     def items(self) -> list[tuple[str, Any]]:
+        """Return all key-value pairs currently stored in the table."""
         result: list[tuple[str, Any]] = []
         for bucket in self._buckets:
             for pair in bucket:
@@ -103,6 +116,7 @@ class HashTable:
         return cloned
 
     def clone_entries(self) -> HashTable:
+        """Return a deep snapshot of all entries for transaction rollback."""
         cloned = HashTable(initial_capacity=self._capacity)
         for key, entry in self.items():
             cloned.put(key, entry.clone())

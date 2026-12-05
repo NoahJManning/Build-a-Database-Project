@@ -6,10 +6,11 @@ from pathlib import Path
 
 from kvstore.engine import KVStore
 
-# STDIN/STDOUT based CLI for interactive and black-box testing
+"""STDIN/STDOUT based CLI for interactive and black-box testing"""
 
 
 def parse_command(line: str) -> list[str]:
+    """Split a raw command line into tokens while preserving quoted strings."""
     try:
         return shlex.split(line)
     except ValueError:
