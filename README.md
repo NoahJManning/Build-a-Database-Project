@@ -10,6 +10,7 @@ A lightweight, persistent, Redis-inspired key-value database engine written in P
 
 The codebase separates indexing, durability, command execution, and I/O into four modules under `kvstore/`:
 
+```text
 Build-a-Database-Project/
 ├── main.py                  # CLI entry point
 ├── kvstore/
@@ -22,6 +23,7 @@ Build-a-Database-Project/
 │   └── test_kvstore.py      # Unit and black-box CLI pytest suite
 ├── pyproject.toml           # Ruff linting and formatting configuration
 └── .github/workflows/ci.yml # GitHub Actions CI (Ruff + pytest)
+```
 
 ### Key Design Decisions
 
